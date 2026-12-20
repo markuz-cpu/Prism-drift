@@ -16,10 +16,14 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Install & Add Android
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Prepare www & Install
         run: |
-          npm install
           mkdir -p www
+          if [ -f "index.html" ]; then cp index.html www/index.html; fi
+          ls -la www
+          npm install
           npx cap add android
           npx cap sync android
       - name: Build Debug APK
