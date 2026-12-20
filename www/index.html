@@ -373,21 +373,26 @@
 <body>
 
   <div class="hud">
-    <div class="hud-group">
-      <div class="pill">DIST <span class="val" id="hudDist">0m</span></div>
-      <div class="pill">MULT <span class="val" id="hudMult">1x</span></div>
+    <div class="hud">
+    <div class="hud-left">
+      <div class="hud-row">
+        <div class="pill">DIST <span class="val" id="hudDist">0m</span></div>
+        <div class="pill">MULT <span class="val" id="hudMult">1x</span></div>
+      </div>
+      <div class="hud-row">
+        <div class="pill prism">◆ <span class="val" id="hudPrisms">0</span></div>
+      </div>
     </div>
-    <div class="hud-group">
-      <div class="pill prism">◆ <span class="val" id="hudPrisms">0</span></div>
-      <button class="icon-btn" id="btnVibe" title="Toggle Vibration">📳</button>
-      <button class="icon-btn" id="btnMute" title="Toggle Audio">🔊</button>
+    <div class="hud-row">
+      <button class="icon-btn" id="btnVibe" title="Vibration">📳</button>
+      <button class="icon-btn" id="btnMute" title="Audio">🔊</button>
       <button class="icon-btn hidden" id="btnPause" title="Pause">⏸</button>
     </div>
   </div>
 
   <div class="touch-hint" id="touchHint">
-    <span>◀ HOLD LEFT: CURVE LEFT</span>
-    <span>HOLD RIGHT: CURVE RIGHT ▶</span>
+    <span>◀ CURVE LEFT</span>
+    <span>CURVE RIGHT ▶</span>
   </div>
 
   <canvas id="gameCanvas"></canvas>
@@ -604,6 +609,13 @@
   };
 
   // --- SYNTHWAVE AUDIO & DYNAMIC BGM ---
+  function vibrate(pattern) {
+    if (!save.vibe) return;
+    try {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (e) {}
+  }
+
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   let audioCtx = null;
   let bgmTimer = null;
@@ -611,43 +623,50 @@
 
   function ensureAudio() {
     if (save.muted || !AudioCtx) return false;
-    if (!audioCtx) audioCtx = new AudioCtx();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    return true;
+    try {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx.state === 'running';
+    } catch (e) {
+      return false;
+    }
   }
 
-  function playTone(freq, type = 'sine', duration = 0.12, gainVal = 0.07) {
-    if (!ensureAudio()) return;
+  function playTone(freq, type = 'sine', duration = 0.14, gainVal = 0.12) {
+    if (save.muted || !AudioCtx) return;
     try {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.65, audioCtx.currentTime + duration);
-      gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.7), now + duration);
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
+      osc.start(now);
+      osc.stop(now + duration);
     } catch (e) {}
   }
 
   function startBgm() {
+    ensureAudio();
     if (bgmTimer) return;
     const bassNotes = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
     const leadNotes = [440, 0, 523.25, 659.25, 587.33, 0, 523.25, 392.00];
     bgmTimer = setInterval(() => {
       if (save.muted || state !== 'PLAYING') return;
-      if (!ensureAudio()) return;
       const idx = bgmStep % bassNotes.length;
       const pitchShift = 1 + Math.min(0.25, (multiplier - 1) * 0.025);
-      playTone(bassNotes[idx] * pitchShift, 'triangle', 0.22, 0.032);
-      if (leadNotes[idx] > 0 && (bgmStep % 2 === 0 || multiplier >= 3)) {
-        playTone(leadNotes[idx] * pitchShift, 'sine', 0.18, 0.022);
+      playTone(bassNotes[idx] * pitchShift, 'triangle', 0.24, 0.09);
+      if (leadNotes[idx] > 0) {
+        playTone(leadNotes[idx] * pitchShift, 'sine', 0.20, 0.06);
       }
       bgmStep++;
-    }, 260);
+    }, 250);
   }
 
   const canvas = document.getElementById('gameCanvas');
@@ -779,8 +798,11 @@
   }
 
   // Inverted polarity: Left side -> +1 (curves left/upwards), Right side -> -1 (curves right/upwards)
-  function onPressStart(e) {
+    function onPressStart(e) {
     if (state !== 'PLAYING') return;
+    ensureAudio();
+    const hint = document.getElementById('touchHint');
+    if (hint) hint.style.opacity = '0';
     holding = true;
     const clientX = e && typeof e.clientX === 'number' ? e.clientX : W / 2;
     desiredDir = clientX < W / 2 ? 1 : -1;
