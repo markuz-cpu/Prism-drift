@@ -16,7 +16,16 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
       - name: Build Android
-        run: mkdir -p www && ([ -f index.html ] && cp index.html www/index.html || true) && npm install && npx cap add android && npx cap sync android && cd android && chmod +x gradlew && ./gradlew assembleDebug
+        run: |
+          mkdir -p www
+          if [ -f index.html ]; then cp index.html www/index.html; fi
+          npm install
+          npx cap add android
+          sed -i 's|</application>|    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/>\n    </application>|g' android/app/src/main/AndroidManifest.xml
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: prism-drift-apk
