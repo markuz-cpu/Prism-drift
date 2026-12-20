@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,24 +14,10 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-      - name: Prepare www & Install
-        run: |
-          mkdir -p www
-          if [ -f "index.html" ]; then cp index.html www/index.html; fi
-          ls -la www
-          npm install
-          npx cap add android
-          npx cap sync android
-      - name: Build Debug APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+          java-version: '21'
+      - name: Build Android
+        run: mkdir -p www && ([ -f index.html ] && cp index.html www/index.html || true) && npm install && npx cap add android && npx cap sync android && cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
         with:
           name: prism-drift-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
