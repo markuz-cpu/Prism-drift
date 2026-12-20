@@ -19,6 +19,7 @@ jobs:
       - name: Install & Add Android
         run: |
           npm install
+          mkdir -p www
           npx cap add android
           npx cap sync android
       - name: Build Debug APK
