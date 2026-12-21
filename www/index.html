@@ -1446,7 +1446,7 @@
     });
   };
 
-    document.getElementById('btnOverShop').onclick = () => {
+      document.getElementById('btnOverShop').onclick = () => {
     renderShop();
     document.getElementById('shopOverlay').classList.remove('hidden');
   };
@@ -1457,10 +1457,6 @@
     document.getElementById('startOverlay').classList.remove('hidden');
     state = 'MENU';
     updateMenuUI();
-  };
-
-    renderShop();
-    document.getElementById('shopOverlay').classList.remove('hidden');
   };
 
   document.getElementById('btnCloseShop').onclick = () => {
