@@ -21,6 +21,7 @@ jobs:
           if [ -f index.html ]; then cp index.html www/index.html; fi
           npm install
           npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#070913' --splashBackgroundColor '#070913'
           sed -i 's|<application|<uses-permission android:name="android.permission.VIBRATE"/>\n    <application|g' android/app/src/main/AndroidManifest.xml
           npx cap sync android
           cd android
