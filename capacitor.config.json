@@ -1,6 +1,5 @@
 {
-  "appId": "com.prismdrift.game",
+  "appId": "com.prismdrift.arcade.ee",
   "appName": "Prism Drift",
-  "webDir": "www",
-  "bundledWebRuntime": false
+  "webDir": "www"
 }
