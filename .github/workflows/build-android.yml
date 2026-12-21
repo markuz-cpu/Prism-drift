@@ -19,6 +19,7 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}.
         run: |
           mkdir -p www
           if [ -f index.html ]; then cp index.html www/index.html; fi
@@ -27,7 +28,7 @@ jobs:
           npx capacitor-assets generate --android --iconBackgroundColor '#070913' --splashBackgroundColor '#070913'
           sed -i 's|<application|<uses-permission android:name="android.permission.VIBRATE"/>\n    <application|g' android/app/src/main/AndroidManifest.xml
           npx cap sync android
-          keytool -genkeypair -v -keystore release-keystore.jks -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=Prism Drift, O=Prism Drift Studio, C=EE"
+          echo "$KEYSTORE_BASE64" | base64 -d > release-keystore.jks
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
