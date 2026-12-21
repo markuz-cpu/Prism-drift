@@ -1435,7 +1435,7 @@
     });
   };
 
-  document.getElementById('btnDouble').onclick = () => {
+    document.getElementById('btnDouble').onclick = () => {
     MonetizationBridge.showRewardedAd('double_prisms', () => {
       doubledPrisms = true;
       save.prisms += runPrisms;
@@ -1446,7 +1446,12 @@
     });
   };
 
-      document.getElementById('btnOverShop').onclick = () => {
+  document.getElementById('btnOpenShop').onclick = () => {
+    renderShop();
+    document.getElementById('shopOverlay').classList.remove('hidden');
+  };
+
+  document.getElementById('btnOverShop').onclick = () => {
     renderShop();
     document.getElementById('shopOverlay').classList.remove('hidden');
   };
