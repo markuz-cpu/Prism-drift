@@ -22,5 +22,5 @@ This repository includes an automated **GitHub Actions** workflow (`.github/work
 
 ## 📁 Project Structure
 * `www/index.html` — Complete game engine, rendering pipeline, procedural audio, and UI.
-* `capacitor.config.json` — Capacitor app configuration (`com.prismdrift.game`).
+* `capacitor.config.json` — Capacitor app configuration (`com.prismdrift.arcade.ee`).
 * `.github/workflows/build-android.yml` — Automated Android debug APK build pipeline.
