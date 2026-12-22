@@ -1400,10 +1400,16 @@
   }
 
   function pauseGame() {
-    if (state !== 'PLAYING') return;
-    state = 'PAUSED';
-    holding = false;
-    document.getElementById('pauseOverlay').classList.remove('hidden');
+  if (state !== 'PLAYING') return;
+
+  if (player && player.latchedAnchor) {
+    releaseLatch();
+  }
+
+  holding = false;
+  state = 'PAUSED';
+
+  document.getElementById('pauseOverlay').classList.remove('hidden');
   }
 
   document.getElementById('btnPlay').onclick = startNewRun;
