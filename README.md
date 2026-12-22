@@ -18,7 +18,7 @@ A fast-paced neon arcade slingshot game for Android, built with **HTML5 Canvas**
 This repository includes an automated **GitHub Actions** workflow (`.github/workflows/build-android.yml`):
 1. Edit and commit changes to `www/index.html`.
 2. Open the **Actions** tab and select **Build Android App** (or trigger it manually via *Run workflow*).
-3. Once the build succeeds, download the **`prism-drift-apk`** artifact from the summary page and install it on your Android device.
+3. Once the build succeeds, download the **`prism-drift-google-play-bundle`** artifact from the summary page and install it on your Android device.
 
 ## 📁 Project Structure
 * `www/index.html` — Complete game engine, rendering pipeline, procedural audio, and UI.
