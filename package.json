@@ -1,6 +1,6 @@
 {
   "name": "prism-drift",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "dependencies": {
     "@capacitor/core": "6.2.0",
     "@capacitor/cli": "6.2.0",
