@@ -397,13 +397,21 @@
     }
 
     .toast.show { opacity: 1; }
-    #btnRevive, #btnDouble, #btnBuyVip { display: none !important; }
+    #btnBuyVip { display: none !important; }
     .card { max-height: 100%; overflow-y: auto; touch-action: pan-y; }
     .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
     .row3 .btn { margin: 0; padding: 10px 4px; font-size: 12px; }
     .row3 .btn.sel { border-color: var(--cyan); background: rgba(0,240,255,0.18); }
     .row3 .btn:disabled { opacity: 0.35; }
     #goalPill { align-self: center; color: var(--gold); }
+    #startOverlay .card { padding: 12px 16px; }
+    #startOverlay h1 { font-size: 26px; margin: 0; }
+    #startOverlay .sub { margin: 4px 0; }
+    #startOverlay .btn { padding-top: 9px; padding-bottom: 9px; margin-bottom: 6px; }
+    #startOverlay .stats-grid { margin: 6px 0; }
+    #startOverlay .stat-box { padding: 6px; }
+    #startOverlay .row3 { margin-bottom: 6px; }
+    .ver { opacity: .35; font-size: 11px; }
   </style>
 </head>
 <body>
@@ -477,8 +485,8 @@
       </div>
       <button class="btn btn-primary" id="btnPlay">LAUNCH DRIFT</button>
       <button class="btn btn-gold" id="btnLevels">LEVELS ★</button>
-      <div style="opacity:.35;font-size:11px;margin-top:8px">v1.3.0</div>
       <button class="btn btn-ghost" id="btnOpenShop">ORBS & HANGAR</button>
+      <div class="ver">v1.3.0</div>
     </div>
   </div>
 
@@ -487,6 +495,10 @@
       <h2 style="color:var(--gold)">LEVELS</h2>
       <p class="sub">Earn at least 1★ to unlock the next level.</p>
       <div class="row3" id="levelGrid"></div>
+      <div class="row3" style="grid-template-columns:1fr 1fr">
+        <button class="btn btn-ghost" id="page1">1</button>
+        <button class="btn btn-ghost" id="page2">2</button>
+      </div>
       <button class="btn btn-ghost" id="btnCloseLevels">BACK</button>
     </div>
   </div>
@@ -526,8 +538,8 @@
           <div class="num" style="color:var(--gold)" id="overPrisms">+0</div>
         </div>
       </div>
-      <button class="btn btn-pink" id="btnRevive">▶ SECOND CHANCE (FREE AD)</button>
-      <button class="btn btn-gold" id="btnDouble">▶ 2X PRISMS (WATCH AD)</button>
+      <button class="btn btn-pink" id="btnRevive">▶ SECOND CHANCE (TEST AD)</button>
+      <button class="btn btn-gold" id="btnDouble">▶ 2X PRISMS (TEST AD)</button>
       <button class="btn btn-green hidden" id="btnNext">NEXT LEVEL</button>
       <button class="btn btn-primary" id="btnRetry">PLAY AGAIN</button>
       <button class="btn btn-ghost" id="btnOverShop" style="margin-bottom:0">ORBS & HANGAR</button>
@@ -556,7 +568,9 @@
     { id: 'emerald', name: 'Emerald Pulse', color: '#39ff14', core: '#eaffea', trail: 'rgba(57, 255, 20, 0.38)', fx: 'spark', cost: 900 },
     { id: 'phantom', name: 'Void Phantom', color: '#b5179e', core: '#10002b', trail: 'rgba(181, 23, 158, 0.45)', fx: 'void', cost: 2200 },
     { id: 'prism', name: 'Prismatic Shift', color: '#ff2a85', core: '#ffffff', trail: 'rgba(0, 240, 255, 0.4)', fx: 'rainbow', cost: 5000 },
-    { id: 'celestial', name: 'Celestial Gold', color: '#ffd166', core: '#ffffff', trail: 'rgba(255, 209, 102, 0.5)', fx: 'crown', cost: 10000 }
+    { id: 'celestial', name: 'Celestial Gold', color: '#ffd166', core: '#ffffff', trail: 'rgba(255, 209, 102, 0.5)', fx: 'crown', cost: 10000 },
+    { id: 'nebula', name: 'Nebula Core', color: '#7b5cff', core: '#e9e4ff', trail: 'rgba(123, 92, 255, 0.5)', fx: 'orbit', cost: 50000 },
+    { id: 'nova', name: 'Supernova', color: '#ff4d4d', core: '#fffbe6', trail: 'rgba(255, 160, 60, 0.6)', fx: 'nova', cost: 100000 }
   ];
 
   const MISSIONS = [
@@ -600,7 +614,11 @@
     ['dist', 150, 250, 350], ['prisms', 3, 6, 10], ['near', 1, 2, 3],
     ['dist', 400, 550, 700], ['prisms', 10, 18, 28], ['near', 2, 4, 6],
     ['dist', 700, 900, 1100], ['prisms', 25, 40, 60], ['near', 4, 6, 9],
-    ['dist', 1100, 1400, 1700], ['prisms', 50, 80, 120], ['near', 6, 10, 14]
+    ['dist', 1100, 1400, 1700], ['prisms', 50, 80, 120], ['near', 6, 10, 14],
+    ['dist', 1500, 1800, 2100], ['prisms', 80, 120, 160], ['near', 8, 12, 16],
+    ['dist', 1900, 2300, 2700], ['prisms', 120, 170, 220], ['near', 10, 15, 20],
+    ['dist', 2400, 2900, 3400], ['prisms', 170, 230, 300], ['near', 13, 18, 24],
+    ['dist', 3000, 3600, 4200], ['prisms', 240, 320, 400], ['near', 16, 22, 30]
   ].map(l => ({ goal: l[0], t: l.slice(1) }));
   const GOAL_NAME = { dist: 'm', prisms: ' prisms', near: ' near-misses' };
   let level = null;
@@ -626,10 +644,14 @@
     return false;
   }
 
+  let levelPage = 1;
+
   function renderLevels() {
     const grid = document.getElementById('levelGrid');
     grid.innerHTML = '';
+    [1, 2].forEach(p => document.getElementById('page' + p).classList[p === levelPage ? 'add' : 'remove']('sel'));
     LEVELS.forEach((L, i) => {
+      if (Math.floor(i / 12) !== levelPage - 1) return;
       const b = document.createElement('button');
       const n = save.stars[i] || 0;
       b.className = 'btn btn-ghost';
@@ -688,17 +710,41 @@
     }
   }
 
+  // Google's public TEST ids. Replace together with the app id in the workflow before going live.
+  const AD_UNIT = 'ca-app-pub-3940256099942544/5224354917';
+  const AD_TEST = true;
+  const adPlugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;
+  let adReady = false, adBusy = false, adEarned = false, adDone = null, runId = 0;
+
   const MonetizationBridge = {
-    showRewardedAd(rewardType, onReward) {
-      if (save.vipNoAds && rewardType === 'revive') {
-        showToast('VIP Perk: Instant Revive Activated!');
-        onReward();
-        return;
+    async showRewardedAd(rewardType, onReward) {
+      const ads = adPlugin();
+      if (!ads || adBusy) return;
+      adBusy = true;
+      const run = runId;
+      const stillHere = () => run === runId && state === 'GAMEOVER';
+      try {
+        if (!adReady) {
+          await ads.initialize();
+          await ads.addListener('onRewardedVideoAdReward', () => { adEarned = true; });
+          await ads.addListener('onRewardedVideoAdDismissed', () => {
+            adBusy = false;
+            if (adEarned && adDone) adDone();
+            adDone = null;
+          });
+          await ads.addListener('onRewardedVideoAdFailedToShow', () => { adBusy = false; showToast('Ad failed'); });
+          adReady = true;
+        }
+        showToast('Loading ad...');
+        await ads.prepareRewardVideoAd({ adId: AD_UNIT, isTesting: AD_TEST });
+        if (!stillHere()) { adBusy = false; return; }
+        adEarned = false;
+        adDone = () => { if (stillHere()) onReward(); };
+        ads.showRewardVideoAd().catch(() => { adBusy = false; });
+      } catch (e) {
+        adBusy = false;
+        showToast('Ad not available, try again');
       }
-      showToast('Loading Rewarded Video...');
-      setTimeout(() => {
-        onReward();
-      }, 1300);
     },
     showInterstitialAd() {
       if (save.vipNoAds) return;
@@ -809,7 +855,7 @@
   let runNearMisses = 0;
   let runGoldAnchors = 0;
   let multiplier = 1;
-  let nextMilestone = 900;
+  let nextMilestone = 500;
   let usedRevive = false;
   let doubledPrisms = false;
   let highestSpawnY = 0;
@@ -854,7 +900,7 @@
     runNearMisses = 0;
     runGoldAnchors = 0;
     multiplier = 1;
-    nextMilestone = 900;
+    nextMilestone = 500;
     usedRevive = false;
     doubledPrisms = false;
     nextGoldDist = 280;
@@ -1039,12 +1085,12 @@
 
     // w = relative chance; ok = whether it can be offered now
     const pool = [
-      { w: 24, title: 'Prism Magnet', desc: 'Pull nearby Prisms from further away', ok: mods.magnetRange < 350, apply: () => { mods.magnetRange += 95; } },
+      { w: 24, title: 'Prism Magnet', desc: 'Pull nearby Prisms from further away', ok: mods.magnetRange < 65 + 2 * 95, apply: () => { mods.magnetRange += 95; } },
       { w: 22, title: 'Prism Cache', desc: '+25 Prisms right now', apply: () => { runPrisms += 25; } },
       { w: 18, title: 'Long-Range Tether', desc: '+15% latch radius', ok: mods.latchRange < 320, apply: () => { mods.latchRange *= 1.15; } },
       { w: 14, title: 'Chrono Field', desc: 'Moving anomalies are 30% slower', ok: !mods.slow, apply: () => { mods.slow = true; } },
       { w: 10, title: 'Aegis Pulse Shield', desc: 'Survive one hazard impact', ok: !mods.shield, apply: () => { mods.shield = true; } },
-      { w: 8, title: 'Combo Overdrive', desc: '+2x score multiplier', ok: multiplier < 10, apply: () => { multiplier = Math.min(10, multiplier + 2); } },
+      { w: 8, title: 'Combo Overdrive', desc: '+1x score multiplier', ok: multiplier < 10, apply: () => { multiplier = Math.min(10, multiplier + 1); } },
       { w: 4, title: 'Golden Reactor', desc: '4 seconds of golden boost', apply: () => { player.boostTimer = 4; } }
     ].filter(c => c.ok !== false);
 
@@ -1120,8 +1166,8 @@
     document.getElementById('deathReason').textContent = reason;
     document.getElementById('overDist').textContent = dist + 'm';
     document.getElementById('overPrisms').textContent = '+' + runPrisms;
-    document.getElementById('btnRevive').style.display = usedRevive || level !== null ? 'none' : 'block';
-    document.getElementById('btnDouble').style.display = (doubledPrisms || runPrisms === 0) ? 'none' : 'block';
+    document.getElementById('btnRevive').style.display = !adPlugin() || usedRevive || level !== null ? 'none' : 'block';
+    document.getElementById('btnDouble').style.display = (!adPlugin() || doubledPrisms || runPrisms === 0) ? 'none' : 'block';
     document.getElementById('gameOverOverlay').classList.remove('hidden');
     MonetizationBridge.showInterstitialAd();
   }
@@ -1236,7 +1282,7 @@
     if (checkLevel()) return;
 
     if (dist >= nextMilestone) {
-      nextMilestone += 900;
+      nextMilestone += nextMilestone === 500 ? 700 : 900;
       triggerUpgradeModal();
     }
 
@@ -1402,6 +1448,18 @@
     ctx.fillStyle = skin.core;
     ctx.fill();
 
+    if (skin.fx === 'orbit' || skin.fx === 'nova') {
+      const n = skin.fx === 'nova' ? 8 : 3;
+      for (let k = 0; k < n; k++) {
+        const ang = visualTime * 3 + k * Math.PI * 2 / n;
+        const far = player.radius + (skin.fx === 'nova' ? 7 + 4 * Math.sin(visualTime * 6 + k) : 10);
+        ctx.fillStyle = k % 2 ? skin.color : skin.core;
+        ctx.beginPath();
+        ctx.arc(player.x + Math.cos(ang) * far, player.y + Math.sin(ang) * far, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     if (skin.fx === 'ring' || skin.fx === 'void' || skin.fx === 'crown') {
       ctx.beginPath();
       ctx.arc(player.x, player.y, player.radius + 4 + Math.sin(visualTime * 8) * 1.5, 0, Math.PI * 2);
@@ -1517,6 +1575,7 @@
     document.getElementById('pauseOverlay').classList.add('hidden');
     document.getElementById('btnPause').classList.remove('hidden');
     startBgm();
+    runId++;
     resetRun();
     state = 'PLAYING';
     document.getElementById('goalPill').classList[level === null ? 'add' : 'remove']('hidden');
@@ -1537,6 +1596,7 @@
 
   document.getElementById('btnPlay').onclick = () => { level = null; startNewRun(); };
   document.getElementById('btnLevels').onclick = () => { renderLevels(); document.getElementById('levelsOverlay').classList.remove('hidden'); };
+  [1, 2].forEach(p => document.getElementById('page' + p).onclick = () => { levelPage = p; renderLevels(); });
   document.getElementById('btnCloseLevels').onclick = () => document.getElementById('levelsOverlay').classList.add('hidden');
   document.getElementById('btnNext').onclick = () => { level++; startNewRun(); };
   Object.keys(DIFF).forEach(d => document.getElementById('diff_' + d).onclick = () => { save.difficulty = d; persist(); resetRun(); });
