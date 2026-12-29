@@ -36,6 +36,8 @@ jobs:
           sed -i 's/versionName "1.0"/versionName "1.3.0"/g' android/app/build.gradle
           npx capacitor-assets generate --android --iconBackgroundColor '#070913' --splashBackgroundColor '#070913'
           sed -i 's|<application|<uses-permission android:name="android.permission.VIBRATE"/>\n    <application|g' android/app/src/main/AndroidManifest.xml
+          sed -i 's|</application>|<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/>\n    </application>|' android/app/src/main/AndroidManifest.xml
+          grep -q "gms.ads.APPLICATION_ID" android/app/src/main/AndroidManifest.xml
           npx cap sync android
           echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > release-keystore.jks
           cd android
