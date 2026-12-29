@@ -486,7 +486,7 @@
       <button class="btn btn-primary" id="btnPlay">LAUNCH DRIFT</button>
       <button class="btn btn-gold" id="btnLevels">LEVELS ★</button>
       <button class="btn btn-ghost" id="btnOpenShop">ORBS & HANGAR</button>
-      <div class="ver">v1.3.0</div>
+      <div class="ver">v1.3.0<span id="btnAdPrivacy" class="hidden" style="text-decoration:underline;padding:6px"> · Ad privacy</span></div>
     </div>
   </div>
 
@@ -710,11 +710,58 @@
     }
   }
 
-  // Google's public TEST ids. Replace together with the app id in the workflow before going live.
-  const AD_UNIT = 'ca-app-pub-3940256099942544/5224354917';
+  // AD_TEST true = Google's public test unit. Set to false only for the public release.
   const AD_TEST = true;
+  const TEST_UNIT = 'ca-app-pub-3940256099942544/5224354917';
+  const AD_UNITS = {
+    revive: 'ca-app-pub-9767524462552678/3308088834',
+    double_prisms: 'ca-app-pub-9767524462552678/6671096263'
+  };
   const adPlugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;
-  let adReady = false, adBusy = false, adEarned = false, adDone = null, runId = 0;
+  let adInit = null, adConsent = true, adBusy = false, adEarned = false, adDone = null, runId = 0;
+
+  async function askConsent() {
+    const ads = adPlugin();
+    try {
+      let info = await ads.requestConsentInfo();
+      if (info.status === 'REQUIRED' && info.isConsentFormAvailable) info = await ads.showConsentForm();
+      adConsent = info.status !== 'REQUIRED';
+    } catch (e) {
+      adConsent = true; // no published message or offline: the ad SDK applies its own limits
+    }
+  }
+
+  // Runs once; a failed start is retried on the next call
+  function initAds() {
+    const ads = adPlugin();
+    if (!ads) return Promise.resolve();
+    if (!adInit) {
+      adInit = (async () => {
+        await ads.initialize();
+        await ads.addListener('onRewardedVideoAdReward', () => { adEarned = true; });
+        await ads.addListener('onRewardedVideoAdDismissed', () => {
+          adBusy = false;
+          if (adEarned && adDone) adDone();
+          adDone = null;
+        });
+        await ads.addListener('onRewardedVideoAdFailedToShow', () => { adBusy = false; showToast('Ad failed'); });
+        await askConsent();
+      })().catch(e => { adInit = null; throw e; });
+    }
+    return adInit;
+  }
+
+  // Lets the player change the consent choice later
+  async function adPrivacy() {
+    const ads = adPlugin();
+    try {
+      await initAds();
+      if (ads.showPrivacyOptionsForm) await ads.showPrivacyOptionsForm();
+      else { await ads.resetConsentInfo(); await askConsent(); }
+    } catch (e) {
+      showToast('No privacy options to show');
+    }
+  }
 
   const MonetizationBridge = {
     async showRewardedAd(rewardType, onReward) {
@@ -724,19 +771,11 @@
       const run = runId;
       const stillHere = () => run === runId && state === 'GAMEOVER';
       try {
-        if (!adReady) {
-          await ads.initialize();
-          await ads.addListener('onRewardedVideoAdReward', () => { adEarned = true; });
-          await ads.addListener('onRewardedVideoAdDismissed', () => {
-            adBusy = false;
-            if (adEarned && adDone) adDone();
-            adDone = null;
-          });
-          await ads.addListener('onRewardedVideoAdFailedToShow', () => { adBusy = false; showToast('Ad failed'); });
-          adReady = true;
-        }
+        await initAds();
+        if (!adConsent) await askConsent();
+        if (!adConsent) { adBusy = false; showToast('Ad consent needed'); return; }
         showToast('Loading ad...');
-        await ads.prepareRewardVideoAd({ adId: AD_UNIT, isTesting: AD_TEST });
+        await ads.prepareRewardVideoAd({ adId: AD_TEST ? TEST_UNIT : AD_UNITS[rewardType], isTesting: AD_TEST });
         if (!stillHere()) { adBusy = false; return; }
         adEarned = false;
         adDone = () => { if (stillHere()) onReward(); };
@@ -1682,6 +1721,13 @@
     persist();
     showToast(save.vibe ? 'Vibration ON' : 'Vibration OFF');
   };
+
+  if (adPlugin()) {
+    const link = document.getElementById('btnAdPrivacy');
+    link.classList.remove('hidden');
+    link.onclick = adPrivacy;
+    initAds().catch(() => {});
+  }
 
   updateMenuUI();
   checkDailySystems();
