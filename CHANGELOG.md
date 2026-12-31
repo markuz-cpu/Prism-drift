@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1
+* Achievements page (test): distance awards for Easy, Medium and Hard
+* Google Play in-app update prompt
+* Ad privacy underline fix
+
 ## 1.3.0
 ### New
 * Levels expanded to 24 on two pages
