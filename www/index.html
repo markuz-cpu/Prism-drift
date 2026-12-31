@@ -1729,6 +1729,21 @@
     initAds().catch(() => {});
   }
 
+  // Google Play in-app update: only works when the game was installed from Play
+  async function checkAppUpdate() {
+    const up = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AppUpdate;
+    if (!up || state === 'PLAYING' || state === 'PAUSED' || state === 'UPGRADE') return;
+    try {
+      const info = await up.getAppUpdateInfo();
+      // 2 = update available, 3 = an update was interrupted and must be resumed
+      if ((info.updateAvailability === 2 && info.immediateUpdateAllowed) || info.updateAvailability === 3) {
+        await up.performImmediateUpdate();
+      }
+    } catch (e) {} // sideloaded APK or offline: just play
+  }
+  checkAppUpdate();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppUpdate(); });
+
   updateMenuUI();
   checkDailySystems();
   resetRun();
@@ -1737,4 +1752,3 @@
 </script>
 </body>
 </html>
-
