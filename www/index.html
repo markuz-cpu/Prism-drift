@@ -412,6 +412,11 @@
     #startOverlay .stat-box { padding: 6px; }
     #startOverlay .row3 { margin-bottom: 6px; }
     .ver { opacity: .35; font-size: 11px; }
+    .ach-block { border: 1px solid; border-radius: 12px; padding: 10px; margin-bottom: 10px; text-align: left; font-size: 12px; }
+    .ach-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); margin: 6px 0; overflow: hidden; }
+    .ach-bar div { height: 100%; }
+    .ach-row { display: flex; justify-content: space-between; padding: 2px 0; opacity: .6; }
+    .ach-row.done { opacity: 1; }
   </style>
 </head>
 <body>
@@ -484,9 +489,21 @@
         <button class="btn btn-ghost" id="diff_hard">Hard</button>
       </div>
       <button class="btn btn-primary" id="btnPlay">LAUNCH DRIFT</button>
-      <button class="btn btn-gold" id="btnLevels">LEVELS ★</button>
+      <div class="row3" style="grid-template-columns:1fr 1fr">
+        <button class="btn btn-gold" id="btnLevels">LEVELS ★</button>
+        <button class="btn btn-ghost" id="btnAch">AWARDS 🏆</button>
+      </div>
       <button class="btn btn-ghost" id="btnOpenShop">ORBS & HANGAR</button>
-      <div class="ver">v1.3.0<span id="btnAdPrivacy" class="hidden" style="padding:6px"> · <span style="text-decoration:underline">Ad privacy</span></span></div>
+      <div class="ver">v1.3.1<span id="btnAdPrivacy" class="hidden" style="padding:6px"> · <span style="text-decoration:underline">Ad privacy</span></span></div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="achOverlay">
+    <div class="card">
+      <h2 style="color:var(--cyan)">ACHIEVEMENTS</h2>
+      <p class="sub">Infinite distance. Rewards are added automatically.</p>
+      <div id="achList"></div>
+      <button class="btn btn-ghost" id="btnCloseAch">BACK</button>
     </div>
   </div>
 
@@ -596,7 +613,8 @@
     difficulty: 'medium',
     bestEasy: 0,
     bestHard: 0,
-    stars: []
+    stars: [],
+    ach: []
   };
 
   let save = Object.assign({}, defaultSave);
@@ -662,7 +680,47 @@
     });
   }
 
+  // More categories (prisms, near misses, days played) can be added to this list later
+  const ACH_TIERS = [100, 500, 1500, 3000, 5000, 10000];
+  const ACH_PTS = [100, 150, 200, 300, 400, 600];
+  const ACH_BLOCKS = [
+    { id: 'dist_easy', name: 'Distance · Easy', color: '#3ee68a', key: 'bestEasy', mult: 0.5, bonus: 2000 },
+    { id: 'dist_medium', name: 'Distance · Medium', color: '#00f0ff', key: 'bestDist', mult: 1, bonus: 5000 },
+    { id: 'dist_hard', name: 'Distance · Hard', color: '#ff4d8d', key: 'bestHard', mult: 2, bonus: 10000 }
+  ];
+
+  function checkAchievements() {
+    let won = 0;
+    const claim = (id, pts) => {
+      if (save.ach.includes(id)) return;
+      save.ach.push(id);
+      won += pts;
+    };
+    ACH_BLOCKS.forEach(b => {
+      ACH_TIERS.forEach((t, i) => { if (save[b.key] >= t) claim(b.id + '_' + t, ACH_PTS[i] * b.mult); });
+      if (save[b.key] >= ACH_TIERS[ACH_TIERS.length - 1]) claim(b.id + '_all', b.bonus);
+    });
+    if (won) {
+      save.prisms += won;
+      showToast('🏆 Achievement! +' + won + ' ◆');
+    }
+    return won;
+  }
+
+  function renderAchievements() {
+    document.getElementById('achList').innerHTML = ACH_BLOCKS.map(b => {
+      const val = save[b.key];
+      const done = ACH_TIERS.filter(t => val >= t).length;
+      const next = ACH_TIERS[Math.min(done, ACH_TIERS.length - 1)];
+      return '<div class="ach-block" style="border-color:' + b.color + '"><b style="color:' + b.color + '">' + b.name + '</b> ' + done + '/' + ACH_TIERS.length +
+        '<div class="ach-bar"><div style="width:' + Math.min(100, val / next * 100) + '%;background:' + b.color + '"></div></div>' +
+        ACH_TIERS.map((t, i) => '<div class="ach-row' + (val >= t ? ' done' : '') + '"><span>' + (val >= t ? '✓ ' : '') + t + 'm</span><span>' + ACH_PTS[i] * b.mult + ' ◆</span></div>').join('') +
+        '<div class="ach-row' + (done === ACH_TIERS.length ? ' done' : '') + '"><span>Full block bonus</span><span>' + b.bonus + ' ◆</span></div></div>';
+    }).join('');
+  }
+
   function persist() {
+    checkAchievements();
     try {
       localStorage.setItem('prism_drift_save_v2', JSON.stringify(save));
     } catch (e) {}
@@ -1743,6 +1801,10 @@
   }
   checkAppUpdate();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppUpdate(); });
+
+  document.getElementById('btnAch').onclick = () => { renderAchievements(); document.getElementById('achOverlay').classList.remove('hidden'); };
+  document.getElementById('btnCloseAch').onclick = () => document.getElementById('achOverlay').classList.add('hidden');
+  if (checkAchievements()) persist(); // award records set before this update
 
   updateMenuUI();
   checkDailySystems();
